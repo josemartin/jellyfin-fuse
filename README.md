@@ -3,9 +3,15 @@
 [![CI](https://github.com/josemartin/jellyfin-fuse/actions/workflows/ci.yml/badge.svg)](https://github.com/josemartin/jellyfin-fuse/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Mount the files of a **remote Jellyfin server** as a **read-only local folder**, so that a
-local Plex (or anything else that reads files) can scan and play them without copying
-anything. You only need a Jellyfin account on the server: no SMB, NFS or SSH access.
+**Use a Jellyfin server as the backend of your Plex.** jellyfin-fuse mounts the files of a
+remote Jellyfin server as a read-only local folder, so a local Plex Media Server (or anything
+else that reads files) can add them to its libraries, scan and play them, without copying
+anything. All you need is a Jellyfin account on that server: no SMB, NFS or SSH access.
+
+Typical uses: watch a friend's or family member's Jellyfin library from your own Plex, keep
+using Plex as your front end while the media lives behind someone else's Jellyfin, or give
+any file-based tool (media players, `ffprobe`, backup or sync tools) read access to a
+Jellyfin library.
 
 ```
 /mnt/jellyfin/
@@ -91,9 +97,13 @@ is left stuck, `fusermount3 -uz /mnt/jellyfin` releases it. More in [docs/deploy
 
 ## Using it with Plex
 
-Point a Plex library at a folder of the mount and turn off everything that reads whole files
-(video preview thumbnails, chapter thumbnails, intro and credits detection, loudness
-analysis). Otherwise the first scan downloads the entire library. See [docs/plex.md](docs/plex.md).
+Point a Plex library at a folder of the mount and Plex treats the remote files like local
+ones: matching, metadata, direct play and transcoding all work as usual. The one thing to
+keep in mind is that every byte Plex reads travels over the network from the Jellyfin
+server, so Plex features that read whole files (video preview thumbnails, chapter
+thumbnails, intro and credits detection, loudness analysis) download the whole library once.
+Leave them on if the link and the remote server can take it, or turn them off for that
+library to keep scans light. [docs/plex.md](docs/plex.md) explains the trade-offs.
 
 ## Documentation
 
@@ -110,15 +120,8 @@ analysis). Otherwise the first scan downloads the entire library. See [docs/plex
   (`.strm`, HTTP sources) and live TV are skipped.
 - Subtitles that Jellyfin cannot return as they are (SAMI `.smi`, VobSub `.idx`/`.sub`) are
   not published. Embedded subtitles stay inside the video file, as usual.
-- Bandwidth: every byte Plex reads comes over the network from the Jellyfin server.
-
-## Alternatives
-
-- [Media_FS](https://github.com/CCoupel/Media_FS) (Go) mounts Jellyfin, Emby and Plex
-  libraries on Windows and Linux, organised by library and title rather than by the
-  server's own paths.
-- If you have SMB, NFS or SSH access to the server, mount the files directly (for example
-  with `rclone` or `sshfs`): that is simpler and faster.
+- Every byte read from the mount comes over the network from the Jellyfin server, so
+  throughput depends on that link.
 
 ## Development
 
