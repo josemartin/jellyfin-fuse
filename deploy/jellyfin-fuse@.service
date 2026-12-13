@@ -1,0 +1,32 @@
+# systemd unit for jellyfin-fuse, one instance per local user:
+#   sudo cp jellyfin-fuse@.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now jellyfin-fuse@alice
+# It reads /home/alice/.config/jellyfin-fuse/config.ini (edit the paths below if the home
+# directory is elsewhere). If the mount point is not /mnt/jellyfin,
+# set MOUNTPOINT with "sudo systemctl edit jellyfin-fuse@alice":
+#   [Service]
+#   Environment=MOUNTPOINT=/srv/remote-media
+[Unit]
+Description=Jellyfin library as a read-only FUSE folder (%i)
+Wants=network-online.target
+After=network-online.target
+# Mount before Plex starts, so it never sees an empty library folder.
+Before=plexmediaserver.service
+
+[Service]
+Type=simple
+User=%i
+Environment=MOUNTPOINT=/mnt/jellyfin
+# Installed with pipx or pip --user; change the path if you installed it elsewhere.
+ExecStartPre=-/bin/fusermount3 -uz ${MOUNTPOINT}
+ExecStart=/home/%i/.local/bin/jellyfin-fuse /home/%i/.config/jellyfin-fuse/config.ini
+ExecReload=/bin/kill -HUP $MAINPID
+ExecStopPost=-/bin/fusermount3 -uz ${MOUNTPOINT}
+Restart=on-failure
+RestartSec=60
+MemoryMax=768M
+# No NoNewPrivileges=: mounting as a normal user needs the setuid helper fusermount3.
+
+[Install]
+WantedBy=multi-user.target
