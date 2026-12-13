@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jellyfin-fuse"
+dynamic = ["version"]
+description = "Mount the files of a remote Jellyfin server as a read-only folder, e.g. for a local Plex"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.25",
+    "pyfuse3>=3.2",
+    "trio>=0.19",
+]
+keywords = ["jellyfin", "fuse", "plex", "filesystem", "media"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video",
+    "Topic :: System :: Filesystems",
+]
+
+[project.urls]
+Homepage = "https://github.com/josemartin/jellyfin-fuse"
+Issues = "https://github.com/josemartin/jellyfin-fuse/issues"
+Changelog = "https://github.com/josemartin/jellyfin-fuse/blob/main/CHANGELOG.md"
+
+[project.scripts]
+jellyfin-fuse = "jellyfin_fuse.__main__:main"
+
+[tool.setuptools]
+packages = ["jellyfin_fuse"]
+
+[tool.setuptools.dynamic]
+version = { attr = "jellyfin_fuse.__version__" }
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "B904",   # raise ... from err: not needed for FUSE errno mapping
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
