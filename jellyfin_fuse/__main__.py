@@ -18,7 +18,7 @@ import sys
 import time
 
 from . import __version__
-from .core import DEFAULT_ITEM_TYPES, AuthError, ChunkCache, Jellyfin, Tree
+from .core import DEFAULT_ITEM_TYPES, AuthError, ChunkCache, Jellyfin, Tree, release_memory
 
 log = logging.getLogger("jellyfin_fuse")
 
@@ -156,10 +156,14 @@ def _run(args, cfg, client):
     client.login()
     parents = library_ids(client, cfg["libraries"])
 
-    def list_items():
-        return list(client.items(item_types=cfg["item_types"], parent_ids=parents))
+    def rebuild():
+        # Consume the paged listing as it arrives, so only one page of JSON is in memory at a
+        # time, then hand the freed memory back to the OS.
+        stats = tree.build(client.items(item_types=cfg["item_types"], parent_ids=parents))
+        release_memory()
+        return stats
 
-    stats = tree.build(list_items())
+    stats = rebuild()
     log.info("tree built in %.0fs: %s, %.1f TB", time.monotonic() - t0, dict(stats),
              tree.total_size / 1e12)
 
@@ -187,7 +191,7 @@ def _run(args, cfg, client):
     async def run():
         send, receive = trio.open_memory_channel(1)
         async with trio.open_nursery() as nursery:
-            nursery.start_soon(refresher, list_items, tree, cfg["refresh_minutes"], receive)
+            nursery.start_soon(refresher, rebuild, cfg["refresh_minutes"], receive)
             nursery.start_soon(log_stats, cache, ops)
             with trio.open_signal_receiver(signal.SIGTERM, signal.SIGINT, signal.SIGHUP) as sigs:
                 nursery.start_soon(_handle_signals, sigs, send)

@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Lower memory use: the catalog is built page by page as it is downloaded instead of
+  loading the whole listing first, and freed memory is returned to the OS after each
+  (re)build.
+
 ## [0.1.0] - 2026-12-13
 
 First public release.

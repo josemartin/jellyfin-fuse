@@ -2,6 +2,8 @@
 
 import collections
 import concurrent.futures
+import ctypes
+import ctypes.util
 import logging
 import posixpath
 import re
@@ -23,6 +25,19 @@ SUB_EXT = {"subrip": "srt", "srt": "srt", "ass": "ass", "ssa": "ssa", "webvtt": 
 # Everything is published as Jellyfin serves it, never converted. Not served: formats that
 # Jellyfin cannot return as they are, such as SAMI (.smi, it converts them) and DVD image
 # subtitles (.idx/.sub, it returns garbage).
+
+
+def release_memory():
+    """Ask glibc to return freed heap memory to the OS (no-op elsewhere).
+
+    Building the tree allocates and frees a lot of small objects; without this the process
+    keeps that memory for good.
+    """
+    try:
+        libc = ctypes.CDLL(ctypes.util.find_library("c") or "libc.so.6")
+        libc.malloc_trim(0)
+    except (OSError, AttributeError):
+        pass
 
 
 class AuthError(Exception):

@@ -151,9 +151,10 @@ class JellyfinFS(pyfuse3.Operations):
         self._open.pop(fh, None)
 
 
-async def refresher(list_items, tree, minutes, wakeup=None):
-    """Rebuild the tree every few minutes, or as soon as ``wakeup`` (a trio receive channel)
-    gets a message (SIGHUP). A failed refresh keeps the previous tree."""
+async def refresher(rebuild, minutes, wakeup=None):
+    """Call rebuild() (in a worker thread) every few minutes, or as soon as ``wakeup`` (a trio
+    receive channel) gets a message (SIGHUP). Tree.build swaps the new tree in only when it is
+    complete, so a failed refresh keeps the previous tree."""
     while True:
         with trio.move_on_after(minutes * 60):
             if wakeup is None:
@@ -163,8 +164,7 @@ async def refresher(list_items, tree, minutes, wakeup=None):
                 log.info("refresh requested")
         try:
             t0 = time.monotonic()
-            items = await trio.to_thread.run_sync(list_items)
-            stats = tree.build(items)
+            stats = await trio.to_thread.run_sync(rebuild)
             log.info("refreshed in %.0fs: %s", time.monotonic() - t0, dict(stats))
         except Exception as e:
             log.warning("refresh failed, keeping previous tree: %s", e)
